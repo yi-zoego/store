@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>北區生活用品門市｜2026 上半年互動式銷售儀表板</title>
+  <!-- 引入 Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --primary: #1e3a5f;
+      --primary-light: #2b6cb0;
+      --accent: #0d9488;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* 頁首標題列 */
+    .header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2c5282 100%);
+      color: #ffffff;
+      padding: 22px 24px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .header-title h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .header-title p {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .header-badge {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* 上方月份滑桿控制區 */
+    .slider-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .slider-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .slider-label {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .current-month-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .slider-wrap {
+      padding: 4px 2px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      background: #dbeafe;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 95, 0.4);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: var(--primary-light);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(30, 58, 95, 0.4);
+      cursor: pointer;
+    }
+
+    .slider-ticks {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      margin-top: 10px;
+      gap: 4px;
+    }
+
+    .tick-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 4px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .tick-btn:hover {
+      background: #f1f5f9;
+      color: var(--primary);
+    }
+
+    .tick-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* 4 張 KPI 卡片網格 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-card:nth-child(2) { border-top-color: #0284c7; }
+    .kpi-card:nth-child(3) { border-top-color: #0d9488; }
+    .kpi-card:nth-child(4) { border-top-color: #4f46e5; }
+
+    .kpi-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.3px;
+      margin-bottom: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .text-danger {
+      color: var(--danger) !important;
+      font-weight: 700;
+    }
+
+    .text-success {
+      color: var(--success) !important;
+      font-weight: 700;
+    }
+
+    /* 圖表區雙欄排版 */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .card-header h2 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .card-header span {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    /* 下方資料表卡片 */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-responsive {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 480px;
+      font-size: 0.95rem;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      color: var(--primary);
+      font-weight: 700;
+      text-align: right;
+      padding: 12px 14px;
+      border-bottom: 2px solid #cbd5e1;
+      white-space: nowrap;
+    }
+
+    thead th:first-child {
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    tbody td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    tfoot td {
+      padding: 13px 14px;
+      background: #f1f5f9;
+      font-weight: 800;
+      color: var(--primary);
+      text-align: right;
+      border-top: 2px solid #94a3b8;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    tfoot td:first-child {
+      text-align: left;
+    }
+
+    .badge-store {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+
+    .rate-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .rate-pill.under {
+      color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .rate-pill.over {
+      color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 16px;
+      padding-bottom: 12px;
+    }
+
+    /* 手機與平板響應式斷點 */
+    @media (max-width: 960px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 540px) {
+      body {
+        padding: 10px;
+      }
+      .header {
+        padding: 16px 18px;
+      }
+      .header-title h1 {
+        font-size: 1.2rem;
+      }
+      .kpi-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .kpi-value {
+        font-size: 1.45rem;
+      }
+      .tick-btn {
+        font-size: 0.78rem;
+        padding: 5px 2px;
+      }
+      .chart-box {
+        height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 頁首 -->
+    <header class="header">
+      <div class="header-title">
+        <h1>北區 4 家生活用品門市｜銷售績效儀表板</h1>
+        <p>資料基準：2026 年 1～6 月更正後有效交易彙總（年月 × 門市 × 產品類別）</p>
+      </div>
+      <div class="header-badge">單位：新臺幣（元）</div>
+    </header>
+
+    <!-- 上方月份滑桿 -->
+    <section class="slider-panel" aria-label="月份切換滑桿">
+      <div class="slider-top">
+        <span class="slider-label">拖曳滑桿或點選月份切換檢視期間：</span>
+        <div class="current-month-pill" id="selectedMonthBadge">2026 年 01 月</div>
+      </div>
+      <div class="slider-wrap">
+        <input type="range" id="monthSlider" min="0" max="5" step="1" value="0" aria-label="選擇月份" />
+        <div class="slider-ticks" id="sliderTicks">
+          <button type="button" class="tick-btn active" data-idx="0">1 月</button>
+          <button type="button" class="tick-btn" data-idx="1">2 月</button>
+          <button type="button" class="tick-btn" data-idx="2">3 月</button>
+          <button type="button" class="tick-btn" data-idx="3">4 月</button>
+          <button type="button" class="tick-btn" data-idx="4">5 月</button>
+          <button type="button" class="tick-btn" data-idx="5">6 月</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 張 KPI 卡片 -->
+    <section class="kpi-grid" aria-label="關鍵績效指標">
+      <div class="kpi-card">
+        <div class="kpi-title">當月全區業績</div>
+        <div class="kpi-value" id="kpiTotalSales">$0</div>
+        <div class="kpi-sub" id="kpiTotalSalesSub">全區月目標 $0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">當月業績最高門市</div>
+        <div class="kpi-value" id="kpiTopStore">-</div>
+        <div class="kpi-sub" id="kpiTopStoreSub">業績 $0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">當月業績最高類別</div>
+        <div class="kpi-value" id="kpiTopCat">-</div>
+        <div class="kpi-sub" id="kpiTopCatSub">業績 $0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">當月全區達成率</div>
+        <div class="kpi-value" id="kpiAchieveRate">0.0%</div>
+        <div class="kpi-sub" id="kpiAchieveSub">目標差額 $0</div>
+      </div>
+    </section>
+
+    <!-- 雙圖表區 -->
+    <section class="charts-grid">
+      <div class="chart-card">
+        <div class="card-header">
+          <h2>各產品類別 1～6 月業績趨勢</h2>
+          <span id="trendHighlightText">目前檢視：2026-01</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="categoryTrendChart"></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="card-header">
+          <h2>當月各門市業績排行</h2>
+          <span>由高至低排列</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="storeRankChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下方資料表 -->
+    <section class="table-card">
+      <div class="card-header">
+        <h2>當月各門市業績與目標達成明細</h2>
+        <span>註：達成率未達 100.0% 以紅字標示</span>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>門市</th>
+              <th>當月業績</th>
+              <th>當月目標</th>
+              <th>達成率</th>
+            </tr>
+          </thead>
+          <tbody id="storeTableBody"></tbody>
+          <tfoot id="storeTableFoot"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer-note">
+      北區門市營運分析系統｜離線單一檔案版本（數據已內建，無需連線外部資料庫）
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 內建更正後彙總資料（年月 × 門市 × 產品類別）與每月門市目標
+    // =========================================================================
+    const SALES_DATA = [{"年月": "2026-01", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "個人護理", "業績": 22617}, {"年月": "2026-01", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "廚房用品", "業績": 23795}, {"年月": "2026-01", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "收納用品", "業績": 9117}, {"年月": "2026-01", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "清潔用品", "業績": 36477}, {"年月": "2026-01", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "紙品", "業績": 46115}, {"年月": "2026-01", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "個人護理", "業績": 19142}, {"年月": "2026-01", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "廚房用品", "業績": 15456}, {"年月": "2026-01", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "收納用品", "業績": 7205}, {"年月": "2026-01", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "清潔用品", "業績": 25615}, {"年月": "2026-01", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "紙品", "業績": 30303}, {"年月": "2026-01", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "個人護理", "業績": 17709}, {"年月": "2026-01", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "廚房用品", "業績": 16219}, {"年月": "2026-01", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "收納用品", "業績": 5907}, {"年月": "2026-01", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "清潔用品", "業績": 27412}, {"年月": "2026-01", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "紙品", "業績": 41092}, {"年月": "2026-01", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "個人護理", "業績": 17094}, {"年月": "2026-01", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "廚房用品", "業績": 12491}, {"年月": "2026-01", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "收納用品", "業績": 5587}, {"年月": "2026-01", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "清潔用品", "業績": 23643}, {"年月": "2026-01", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "紙品", "業績": 30919}, {"年月": "2026-02", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "個人護理", "業績": 22302}, {"年月": "2026-02", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "廚房用品", "業績": 11375}, {"年月": "2026-02", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "收納用品", "業績": 14204}, {"年月": "2026-02", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "清潔用品", "業績": 28299}, {"年月": "2026-02", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "紙品", "業績": 32020}, {"年月": "2026-02", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "個人護理", "業績": 18164}, {"年月": "2026-02", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "廚房用品", "業績": 11527}, {"年月": "2026-02", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "收納用品", "業績": 8301}, {"年月": "2026-02", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "清潔用品", "業績": 19893}, {"年月": "2026-02", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "紙品", "業績": 15696}, {"年月": "2026-02", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "個人護理", "業績": 18096}, {"年月": "2026-02", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "廚房用品", "業績": 11637}, {"年月": "2026-02", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "收納用品", "業績": 12254}, {"年月": "2026-02", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "清潔用品", "業績": 21697}, {"年月": "2026-02", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "紙品", "業績": 21658}, {"年月": "2026-02", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "個人護理", "業績": 16666}, {"年月": "2026-02", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "廚房用品", "業績": 6849}, {"年月": "2026-02", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "收納用品", "業績": 10468}, {"年月": "2026-02", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "清潔用品", "業績": 18921}, {"年月": "2026-02", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "紙品", "業績": 17165}, {"年月": "2026-03", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "個人護理", "業績": 23974}, {"年月": "2026-03", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "廚房用品", "業績": 18481}, {"年月": "2026-03", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "收納用品", "業績": 10439}, {"年月": "2026-03", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "清潔用品", "業績": 25040}, {"年月": "2026-03", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "紙品", "業績": 35709}, {"年月": "2026-03", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "個人護理", "業績": 22219}, {"年月": "2026-03", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "廚房用品", "業績": 12330}, {"年月": "2026-03", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "收納用品", "業績": 6908}, {"年月": "2026-03", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "清潔用品", "業績": 19569}, {"年月": "2026-03", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "紙品", "業績": 27924}, {"年月": "2026-03", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "個人護理", "業績": 21850}, {"年月": "2026-03", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "廚房用品", "業績": 11263}, {"年月": "2026-03", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "收納用品", "業績": 7463}, {"年月": "2026-03", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "清潔用品", "業績": 24219}, {"年月": "2026-03", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "紙品", "業績": 27739}, {"年月": "2026-03", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "個人護理", "業績": 19332}, {"年月": "2026-03", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "廚房用品", "業績": 10558}, {"年月": "2026-03", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "收納用品", "業績": 5649}, {"年月": "2026-03", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "清潔用品", "業績": 19784}, {"年月": "2026-03", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "紙品", "業績": 27081}, {"年月": "2026-04", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "個人護理", "業績": 26811}, {"年月": "2026-04", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "廚房用品", "業績": 15128}, {"年月": "2026-04", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "收納用品", "業績": 8939}, {"年月": "2026-04", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "清潔用品", "業績": 28543}, {"年月": "2026-04", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "紙品", "業績": 28184}, {"年月": "2026-04", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "個人護理", "業績": 21758}, {"年月": "2026-04", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "廚房用品", "業績": 10223}, {"年月": "2026-04", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "收納用品", "業績": 7069}, {"年月": "2026-04", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "清潔用品", "業績": 19436}, {"年月": "2026-04", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "紙品", "業績": 26976}, {"年月": "2026-04", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "個人護理", "業績": 17348}, {"年月": "2026-04", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "廚房用品", "業績": 11270}, {"年月": "2026-04", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "收納用品", "業績": 6008}, {"年月": "2026-04", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "清潔用品", "業績": 21249}, {"年月": "2026-04", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "紙品", "業績": 18793}, {"年月": "2026-04", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "個人護理", "業績": 17626}, {"年月": "2026-04", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "廚房用品", "業績": 10339}, {"年月": "2026-04", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "收納用品", "業績": 5578}, {"年月": "2026-04", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "清潔用品", "業績": 20178}, {"年月": "2026-04", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "紙品", "業績": 18137}, {"年月": "2026-05", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "個人護理", "業績": 27524}, {"年月": "2026-05", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "廚房用品", "業績": 18926}, {"年月": "2026-05", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "收納用品", "業績": 8596}, {"年月": "2026-05", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "清潔用品", "業績": 30002}, {"年月": "2026-05", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "紙品", "業績": 27250}, {"年月": "2026-05", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "個人護理", "業績": 22963}, {"年月": "2026-05", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "廚房用品", "業績": 11875}, {"年月": "2026-05", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "收納用品", "業績": 5934}, {"年月": "2026-05", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "清潔用品", "業績": 21235}, {"年月": "2026-05", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "紙品", "業績": 23491}, {"年月": "2026-05", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "個人護理", "業績": 15644}, {"年月": "2026-05", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "廚房用品", "業績": 12491}, {"年月": "2026-05", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "收納用品", "業績": 6406}, {"年月": "2026-05", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "清潔用品", "業績": 17106}, {"年月": "2026-05", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "紙品", "業績": 22898}, {"年月": "2026-05", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "個人護理", "業績": 20418}, {"年月": "2026-05", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "廚房用品", "業績": 14143}, {"年月": "2026-05", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "收納用品", "業績": 5991}, {"年月": "2026-05", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "清潔用品", "業績": 17867}, {"年月": "2026-05", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "紙品", "業績": 21855}, {"年月": "2026-06", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "個人護理", "業績": 29771}, {"年月": "2026-06", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "廚房用品", "業績": 19304}, {"年月": "2026-06", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "收納用品", "業績": 15301}, {"年月": "2026-06", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "清潔用品", "業績": 26853}, {"年月": "2026-06", "門市代碼": "N01", "門市名稱": "台北南京店", "產品類別": "紙品", "業績": 31785}, {"年月": "2026-06", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "個人護理", "業績": 22495}, {"年月": "2026-06", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "廚房用品", "業績": 13735}, {"年月": "2026-06", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "收納用品", "業績": 11237}, {"年月": "2026-06", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "清潔用品", "業績": 21474}, {"年月": "2026-06", "門市代碼": "N02", "門市名稱": "板橋文化店", "產品類別": "紙品", "業績": 26957}, {"年月": "2026-06", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "個人護理", "業績": 17784}, {"年月": "2026-06", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "廚房用品", "業績": 7198}, {"年月": "2026-06", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "收納用品", "業績": 7607}, {"年月": "2026-06", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "清潔用品", "業績": 16083}, {"年月": "2026-06", "門市代碼": "N03", "門市名稱": "新莊中正店", "產品類別": "紙品", "業績": 18960}, {"年月": "2026-06", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "個人護理", "業績": 22111}, {"年月": "2026-06", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "廚房用品", "業績": 14278}, {"年月": "2026-06", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "收納用品", "業績": 7810}, {"年月": "2026-06", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "清潔用品", "業績": 20464}, {"年月": "2026-06", "門市代碼": "N04", "門市名稱": "桃園中正店", "產品類別": "紙品", "業績": 18468}];
+    const TARGET_DATA = [{"年月": "2026-01", "門市代碼": "N01", "門市名稱": "台北南京店", "目標金額": 135000}, {"年月": "2026-01", "門市代碼": "N02", "門市名稱": "板橋文化店", "目標金額": 99000}, {"年月": "2026-01", "門市代碼": "N03", "門市名稱": "新莊中正店", "目標金額": 107000}, {"年月": "2026-01", "門市代碼": "N04", "門市名稱": "桃園中正店", "目標金額": 84000}, {"年月": "2026-02", "門市代碼": "N01", "門市名稱": "台北南京店", "目標金額": 109000}, {"年月": "2026-02", "門市代碼": "N02", "門市名稱": "板橋文化店", "目標金額": 73000}, {"年月": "2026-02", "門市代碼": "N03", "門市名稱": "新莊中正店", "目標金額": 85000}, {"年月": "2026-02", "門市代碼": "N04", "門市名稱": "桃園中正店", "目標金額": 66000}, {"年月": "2026-03", "門市代碼": "N01", "門市名稱": "台北南京店", "目標金額": 111000}, {"年月": "2026-03", "門市代碼": "N02", "門市名稱": "板橋文化店", "目標金額": 88000}, {"年月": "2026-03", "門市代碼": "N03", "門市名稱": "新莊中正店", "目標金額": 95000}, {"年月": "2026-03", "門市代碼": "N04", "門市名稱": "桃園中正店", "目標金額": 76000}, {"年月": "2026-04", "門市代碼": "N01", "門市名稱": "台北南京店", "目標金額": 110000}, {"年月": "2026-04", "門市代碼": "N02", "門市名稱": "板橋文化店", "目標金額": 85000}, {"年月": "2026-04", "門市代碼": "N03", "門市名稱": "新莊中正店", "目標金額": 85000}, {"年月": "2026-04", "門市代碼": "N04", "門市名稱": "桃園中正店", "目標金額": 68000}, {"年月": "2026-05", "門市代碼": "N01", "門市名稱": "台北南京店", "目標金額": 111000}, {"年月": "2026-05", "門市代碼": "N02", "門市名稱": "板橋文化店", "目標金額": 83000}, {"年月": "2026-05", "門市代碼": "N03", "門市名稱": "新莊中正店", "目標金額": 90000}, {"年月": "2026-05", "門市代碼": "N04", "門市名稱": "桃園中正店", "目標金額": 75000}, {"年月": "2026-06", "門市代碼": "N01", "門市名稱": "台北南京店", "目標金額": 121000}, {"年月": "2026-06", "門市代碼": "N02", "門市名稱": "板橋文化店", "目標金額": 95000}, {"年月": "2026-06", "門市代碼": "N03", "門市名稱": "新莊中正店", "目標金額": 86000}, {"年月": "2026-06", "門市代碼": "N04", "門市名稱": "桃園中正店", "目標金額": 78000}];
+
+    const MONTHS = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"];
+    const MONTH_LABELS = ["2026 年 01 月", "2026 年 02 月", "2026 年 03 月", "2026 年 04 月", "2026 年 05 月", "2026 年 06 月"];
+    const CATEGORIES = ["紙品", "清潔用品", "個人護理", "廚房用品", "收納用品"];
+    const CATEGORY_COLORS = {
+      "紙品": "#1e3a5f",
+      "清潔用品": "#0284c7",
+      "個人護理": "#0d9488",
+      "廚房用品": "#d97706",
+      "收納用品": "#7c3aed"
+    };
+
+    // 千分位金額格式化工具
+    function formatCurrency(num) {
+      return "$" + Math.round(num).toLocaleString("zh-TW");
+    }
+
+    function formatSignedCurrency(num) {
+      const rounded = Math.round(num);
+      if (rounded > 0) return "+$" + rounded.toLocaleString("zh-TW");
+      if (rounded < 0) return "-$" + Math.abs(rounded).toLocaleString("zh-TW");
+      return "$0";
+    }
+
+    // 預先計算各類別 1~6 月全區總業績（供趨勢折線圖使用）
+    const categoryMonthlySeries = CATEGORIES.map(cat => {
+      const monthlyTotals = MONTHS.map(ym => {
+        return SALES_DATA
+          .filter(d => d.年月 === ym && d.產品類別 === cat)
+          .reduce((sum, d) => sum + d.業績, 0);
+      });
+      return {
+        label: cat,
+        data: monthlyTotals,
+        borderColor: CATEGORY_COLORS[cat],
+        backgroundColor: CATEGORY_COLORS[cat],
+        borderWidth: 2.5,
+        tension: 0.28,
+        pointRadius: MONTHS.map((_, i) => (i === 0 ? 7 : 4)),
+        pointHoverRadius: 8
+      };
+    });
+
+    // =========================================================================
+    // 2. 初始化 Chart.js 圖表
+    // =========================================================================
+    const trendCtx = document.getElementById("categoryTrendChart").getContext("2d");
+    const categoryTrendChart = new Chart(trendCtx, {
+      type: "line",
+      data: {
+        labels: ["1月", "2月", "3月", "4月", "5月", "6月"],
+        datasets: categoryMonthlySeries
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: "index",
+          intersect: false
+        },
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              usePointStyle: true,
+              boxWidth: 10,
+              font: { size: 12, family: "Microsoft JhengHei" }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return `${ctx.dataset.label}：${formatCurrency(ctx.parsed.y)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            grid: { color: "#f1f5f9" },
+            ticks: {
+              font: { size: 11 },
+              callback: val => "$" + (val / 1000).toLocaleString("zh-TW") + "k"
+            }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 12, weight: "600" } }
+          }
+        }
+      }
+    });
+
+    const rankCtx = document.getElementById("storeRankChart").getContext("2d");
+    const storeRankChart = new Chart(rankCtx, {
+      type: "bar",
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: "當月實際業績",
+            data: [],
+            backgroundColor: ["#1e3a5f", "#2b6cb0", "#3b82f6", "#60a5fa"],
+            borderRadius: 6,
+            barThickness: 26
+          }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                return `實際業績：${formatCurrency(ctx.parsed.x)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: { color: "#f1f5f9" },
+            ticks: {
+              font: { size: 11 },
+              callback: val => "$" + (val / 1000).toLocaleString("zh-TW") + "k"
+            }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { font: { size: 12, weight: "600" } }
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 3. 依所選月份更新卡片、圖表與表格
+    // =========================================================================
+    function updateDashboard(monthIndex) {
+      const ym = MONTHS[monthIndex];
+      document.getElementById("selectedMonthBadge").textContent = MONTH_LABELS[monthIndex];
+      document.getElementById("trendHighlightText").textContent = `目前檢視：${ym}（圓點放大標示）`;
+
+      // 更新按鈕 active 狀態
+      document.querySelectorAll(".tick-btn").forEach((btn, idx) => {
+        btn.classList.toggle("active", idx === monthIndex);
+      });
+
+      // 篩選當月銷售與目標資料
+      const monthSales = SALES_DATA.filter(d => d.年月 === ym);
+      const monthTargets = TARGET_DATA.filter(d => d.年月 === ym);
+
+      // 計算各門市當月業績與目標
+      const storeSummary = monthTargets.map(t => {
+        const actual = monthSales
+          .filter(s => s.門市代碼 === t.門市代碼)
+          .reduce((sum, s) => sum + s.業績, 0);
+        const rate = t.目標金額 > 0 ? (actual / t.目標金額) * 100 : 0;
+        return {
+          code: t.門市代碼,
+          name: t.門市名稱,
+          actual: actual,
+          target: t.目標金額,
+          rate: rate
+        };
+      });
+
+      // 計算各產品類別當月業績
+      const catSummary = CATEGORIES.map(cat => {
+        const actual = monthSales
+          .filter(s => s.產品類別 === cat)
+          .reduce((sum, s) => sum + s.業績, 0);
+        return { category: cat, actual: actual };
+      });
+
+      // 全區彙總
+      const totalActual = storeSummary.reduce((sum, s) => sum + s.actual, 0);
+      const totalTarget = storeSummary.reduce((sum, s) => sum + s.target, 0);
+      const totalRate = totalTarget > 0 ? (totalActual / totalTarget) * 100 : 0;
+      const totalDiff = totalActual - totalTarget;
+
+      // 排序找出當月業績最高門市與最高類別
+      const sortedStores = [...storeSummary].sort((a, b) => b.actual - a.actual);
+      const topStore = sortedStores[0];
+
+      const sortedCats = [...catSummary].sort((a, b) => b.actual - a.actual);
+      const topCat = sortedCats[0];
+      const topCatShare = totalActual > 0 ? (topCat.actual / totalActual) * 100 : 0;
+
+      // 更新 4 張 KPI 卡
+      document.getElementById("kpiTotalSales").textContent = formatCurrency(totalActual);
+      document.getElementById("kpiTotalSalesSub").textContent = `全區月目標 ${formatCurrency(totalTarget)}`;
+
+      document.getElementById("kpiTopStore").textContent = `${topStore.name} (${topStore.code})`;
+      document.getElementById("kpiTopStoreSub").textContent = `當月業績 ${formatCurrency(topStore.actual)}`;
+
+      document.getElementById("kpiTopCat").textContent = topCat.category;
+      document.getElementById("kpiTopCatSub").textContent = `業績 ${formatCurrency(topCat.actual)}（佔 ${topCatShare.toFixed(1)}%）`;
+
+      const rateEl = document.getElementById("kpiAchieveRate");
+      rateEl.textContent = `${totalRate.toFixed(1)}%`;
+      rateEl.className = "kpi-value " + (totalRate < 100 ? "text-danger" : "text-success");
+      document.getElementById("kpiAchieveSub").textContent = `與目標差額 ${formatSignedCurrency(totalDiff)}`;
+
+      // 更新折線圖當前月份節點大小
+      categoryTrendChart.data.datasets.forEach(ds => {
+        ds.pointRadius = MONTHS.map((_, i) => (i === monthIndex ? 7.5 : 4));
+      });
+      categoryTrendChart.update();
+
+      // 更新當月各門市業績排行橫條圖（由高至低）
+      storeRankChart.data.labels = sortedStores.map(s => `${s.name} (${s.code})`);
+      storeRankChart.data.datasets[0].data = sortedStores.map(s => s.actual);
+      storeRankChart.update();
+
+      // 更新下方明細資料表（依門市代碼 N01~N04 順序顯示）
+      const tbody = document.getElementById("storeTableBody");
+      tbody.innerHTML = storeSummary.map(s => {
+        const isUnder = s.rate < 100;
+        const rateClass = isUnder ? "text-danger" : "";
+        const pillClass = isUnder ? "rate-pill under" : "rate-pill over";
+        return `
+          <tr>
+            <td><span class="badge-store">${s.code}</span>${s.name}</td>
+            <td>${formatCurrency(s.actual)}</td>
+            <td>${formatCurrency(s.target)}</td>
+            <td class="${rateClass}"><span class="${pillClass}">${s.rate.toFixed(1)}%</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      // 更新表格合計列
+      const totalUnder = totalRate < 100;
+      const totalRateClass = totalUnder ? "text-danger" : "";
+      const totalPillClass = totalUnder ? "rate-pill under" : "rate-pill over";
+      document.getElementById("storeTableFoot").innerHTML = `
+        <tr>
+          <td>全區合計（4 家門市）</td>
+          <td>${formatCurrency(totalActual)}</td>
+          <td>${formatCurrency(totalTarget)}</td>
+          <td class="${totalRateClass}"><span class="${totalPillClass}">${totalRate.toFixed(1)}%</span></td>
+        </tr>
+      `;
+    }
+
+    // 綁定滑桿與月份快速按鈕事件
+    const slider = document.getElementById("monthSlider");
+    slider.addEventListener("input", e => {
+      updateDashboard(parseInt(e.target.value, 10));
+    });
+
+    document.querySelectorAll(".tick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.getAttribute("data-idx"), 10);
+        slider.value = idx;
+        updateDashboard(idx);
+      });
+    });
+
+    // 初始載入 2026-01
+    updateDashboard(0);
+  </script>
+</body>
+</html>
